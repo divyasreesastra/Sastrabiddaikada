@@ -1,0 +1,214 @@
+Slide 1 — Title
+Merchant Intelligence Platform for Cards Business Turning Raw Card Transaction Data into Actionable Merchant Insight
+
+Scope of this deck: FR-01, FR-02, FR-03 | Three-Layer Data Architecture (L0 → L1 → L2) | 6 Power BI Dashboards Version 2.0
+
+Slide 2 — Problem Statement
+The business problem
+
+Merchant data sits scattered across 17 source datasets — master, location, transactions, customers, acquiring, credit, digital, loyalty and network — with no single joined view.
+Relationship Managers, Acquiring, Product and Risk teams each work from different extracts, so the same merchant is described differently in every conversation.
+Merchant size is carried as free-text labels (Large / Medium / Small) in the master file, which are inconsistent and not reportable.
+Revenue growth, wallet share and attrition are recalculated manually per team — no governed formula, no reconciliation to source.
+Churn and growth opportunities are discovered after the merchant has already declined.
+Business impact
+
+Lost acquiring revenue from unidentified high-potential merchants
+Merchant attrition detected too late for retention action
+Cross-sell left on the table; campaign and partnership spend unmeasured
+Slide 3 — Solution Overview (The Use Case)
+Vision: Turn raw card transaction data into actionable merchant insight so the bank can grow acquiring revenue, retain merchants, cross-sell banking products and focus acquisition effort where it pays.
+
+What we have built
+
+Element	Delivered
+Data foundation	Three-layer architecture — L0 (raw), L1 (cleansed), L2 (star schema) in ADLS
+Consumption	SSMS / SQL layer feeding Power BI
+Scope of this phase	FR-01 Merchant Search, FR-02 Merchant Profile Dashboard, FR-03 Revenue Growth KPI
+Output	6 Power BI dashboards covering portfolio, revenue, attrition, wallet share, segment migration and cross-sell
+Model size	12 L1 tables (11 mapped from L0 + DQ log) and 14 L2 tables (8 dimensions, 6 facts)
+Design principle: every KPI on screen must be reproducible from a governed formula and reconcilable to the source sheet.
+
+Slide 4 — Solution Architecture
+End-to-end flow
+
+17 Source Datasets → ADLS L0 (Raw Landing) → L1 (Cleansed + DQ Rule Engine) → L2 (Star Schema Data Mart) → SSMS / SQL Semantic Layer → Power BI (6 Dashboards)
+
+Layer responsibilities
+
+Layer	Role	Key characteristic
+L0	Raw landing in ADLS; source fidelity preserved	No transformation, full audit trail
+L1	Typecasting, trimming, standardisation, derived flags, DQ validation	L1_DQ_Exception_Log records every failed rule (Warning / Rejected)
+L2	Kimball star schema — conformed dimensions and facts	Surrogate keys, SCD Type 2 on Dim_Merchant, unknown member = -1
+Serving	SSMS views and measures	Single governed KPI definition
+Presentation	Power BI	6 dashboards, daily refresh
+Non-functional targets: dashboard load < 5 sec, search < 3 sec, daily refresh, 99.9% availability, KPI reconciliation > 99.5%, role-based masking and tokenization of customer and card data.
+
+Slide 5 — FR-01 Merchant Search (Critical)
+Requirement: Users search merchants by Merchant ID, Name, MCC, Category, Relationship Manager, City, State and Acquiring Status.
+
+Rules and behaviour
+
+Partial-text and auto-suggest search; filters combine with AND
+Results list shows ID, name, category, city, RM, status, size segment
+Acceptance criteria
+
+Search returns in under 3 seconds
+Typing "fresh" suggests FreshMart Supermarket
+All 8 search fields return correct matches for all 50 merchants
+Linked BR — BR-01 Merchant 360 Intelligence (Tier 1, full build) "The system shall give relationship managers, acquiring, product and risk teams a single profile per merchant."
+
+Why this makes the solution authentic: search is the entry point to every other screen. Because it reads from Dim_Merchant and Dim_Location — not from a spreadsheet extract — every user, regardless of team, lands on the same merchant record. This is what makes "single version of the truth" real rather than a claim.
+
+Slide 6 — FR-02 Merchant Profile Dashboard (Critical)
+Requirement: Display the full Merchant 360 profile across five sections plus KPI row, trends, customers, affinity, recommendations, risk and alerts.
+
+Section	Contents
+Merchant	ID, name, business type, category, MCC, annual revenue, derived size segment, stores, RM, onboarding date, status, acquirer
+Geographic	City, state, PIN, region, zone, latitude, longitude, catchment radius (km), catchment population
+Acquiring	POS count, T12M MDR and POS revenue, settlement volume, chargebacks, acquirer
+Credit	Credit score, eligible lending limit, existing loans, cash-flow stability, settlement delays (12M)
+Digital	Website, app presence, e-commerce capability, digital payment adoption, social engagement, online rating, Digital Maturity Score
+Acceptance criteria
+
+Profile loads in under 5 seconds
+Eligible Lending Limit comes from the data, not a rule
+Other-bank merchants show "Not acquired by HexaBank"; prospect M009 renders without errors and shows no acquiring figures
+Linked BR — BR-01. Authenticity impact: the profile deliberately refuses to fabricate. Non-acquired merchants are labelled, not zero-filled; lending limits are sourced, not inferred. Users can trust what is shown because the system is explicit about what it does not know.
+
+Slide 7 — FR-03 Revenue Growth KPI (Critical)
+Requirement: Calculate Merchant Revenue Growth % on Net Sales for a selectable period against the previous equivalent period.
+
+Formula
+
+Revenue Growth %
+=
+Current Net Sales
+−
+Previous Net Sales
+Previous Net Sales
+×
+100
+Revenue Growth %= 
+Previous Net Sales
+Current Net Sales−Previous Net Sales
+​
+ ×100
+
+Rules and behaviour
+
+Comparisons: MoM, QoQ, YoY, custom range. Default tile: latest month vs same month last year
+Zero prior period displays "n/a (new)" — never a divide-by-zero or a misleading infinity
+Drill-down: KPI tile → monthly net sales → transaction detail
+Surfaced on KPI tile, merchant scorecard and trend chart
+Acceptance criteria
+
+Value equals the figure recomputed from monthly net sales; supplied MoM and YoY columns are used only as a cross-check (difference under 0.1 pp)
+Drill-down reaches transactions for the selected month
+Linked BRs — BR-01 (merchant KPI row) and BR-03 (Executive KPI tiles). Authenticity impact: this is the single highest-trust KPI in the platform. The source file already carries growth columns — we deliberately recompute from net sales and treat the supplied column as a test, not an input. That 0.1 pp tolerance is the proof point that the warehouse, not the spreadsheet, is now the system of record.
+
+Slide 8 — FR to BR Traceability
+FR	Name	Primary BR	Supporting BRs	Dashboards served
+FR-01	Merchant Search	BR-01 Merchant 360	—	D1
+FR-02	Merchant Profile Dashboard	BR-01 Merchant 360	BR-05 Wallet Share	D1, D2, D4, D6
+FR-03	Revenue Growth KPI	BR-01, BR-03 Performance	BR-02, BR-08, BR-09	D1, D2, D3, D4, D5, D6
+Reading the matrix: FR-03 feeds all six dashboards. That is intentional — growth is the common denominator for segmentation, attrition, wallet share and cross-sell. Getting FR-03 right makes every downstream panel defensible; getting it wrong corrupts all six.
+
+Slide 9 — Why a Three-Layer Architecture
+L0 — Raw Landing (ADLS)
+
+Exact copy of source; nothing dropped, nothing cast
+Purpose: reprocessing, lineage and audit. If a rule changes, we replay from L0 instead of going back to the business
+Example sources: Merchant Master Data, Merchant Location Data, Monthly Merchant Revenue, Card Transaction Data, Merchant Credit & Lending, Digital Engagement
+L1 — Cleansed and Conformed
+
+Typecasting, trimming, standardisation, business flags and derived measures
+Dedicated rule engine writes L1_DQ_Exception_Log (one row per failed rule per record, severity Warning or Rejected) — not loaded to L2
+12 tables: 11 mapped from L0 plus the DQ control table
+Examples: L1_Merchant_Master, L1_Merchant_Location, L1_MCC_Reference, L1_Merchant_Credit, L1_Merchant_Digital, L1_Merchant_Revenue_Monthly, L1_Merchant_Growth_Monthly, L1_Card_Transaction, L1_Relationship_Manager, L1_Acquirer
+L2 — Analytical Star Schema
+
+14 tables: 8 dimensions and 6 facts
+Dimensions: Dim_Merchant (SCD Type 2), Dim_Merchant_Category, Dim_Location, Dim_Acquirer, Dim_Channel, Dim_Transaction_Profile (junk), plus time and customer dimensions
+Facts: Fact_Merchant_Revenue, Fact_Transactions, Fact_Merchant_Credit_Snapshot, Fact_Merchant_Digital_Snapshot and others
+The argument in one line: L0 gives us recoverability, L1 gives us quality, L2 gives us performance and a single definition. Collapse any one layer and you lose one of the three.
+
+Slide 10 — L0 → L1 Transformation (Worked Examples)
+L0 table → column	Transformation logic	L1 table → column
+Merchant Master → Merchant_ID	TRIM(); primary key — reject if NULL or duplicate (keep latest)	L1_Merchant_Master → merchant_id
+Merchant Master → Merchant_Size	TRIM(); retained for audit only — Large/Medium/Small labels retired from reporting	L1_Merchant_Master → legacy_merchant_size
+Merchant Master → Annual_Revenue_INR	CAST(... AS DECIMAL(18,2)); rule: > 0	L1_Merchant_Master → annual_revenue_inr
+Merchant Master → Acquiring_Status, Termination_Date, Last_Transaction_Date	Status = 'Active' AND Termination_Date IS NULL AND days_since_last_txn <= 90	L1_Merchant_Master → is_active_merchant
+Merchant Location → Latitude, Longitude	Lat BETWEEN 6 AND 38 AND Long BETWEEN 68 AND 98 (India bounding box)	L1_Merchant_Location → geo_valid_flag
+Monthly Revenue → Gross_Sales, Refund_Amount	Gross_Sales_INR - Refund_Amount_INR	L1_Merchant_Revenue_Monthly → net_sales_calc_inr
+Monthly Revenue → Approved_Transactions	Self-join on Month = month_start_date - 12 months	L1_Merchant_Growth_Monthly → prev_year_approved_txn
+Monthly Revenue → Approved_Transactions	(current - prev_year) / prev_year * 100; NULL if prior is NULL or 0	L1_Merchant_Growth_Monthly → txn_yoy_growth_pct
+Credit & Lending → Cash_Flow_Stability	CASE High→3, Medium→2, Low→1	L1_Merchant_Credit → cash_flow_stability_rank
+Pattern: every L1 column is either a cast, a standardisation, a derived flag or a governed calculation — and every rule that fails is logged, not silently dropped.
+
+Slide 11 — L1 → L2 Transformation (Dimensional Modelling)
+Technique	Example	Outcome
+Surrogate key generation	ROW_NUMBER() OVER (ORDER BY mcc_code) → Dim_Merchant_Category.merchant_category_key	Stable keys independent of source
+Unknown member handling	Unknown member = -1 on every dimension	No fact row is ever orphaned or lost
+Composite grain keys	Dim_Location keyed on distinct (latitude, longitude, pin_code)	De-duplicated location grain
+SCD Type 2	Dim_Merchant.hash_diff = HASH(rm_name, acquiring_status, acquirer_name, lifecycle_status, business_size_segment, annual_revenue, stores) — if changed, close old row, insert new	Full merchant history preserved
+Junk dimension	Dim_Transaction_Profile = transaction type × authorization status × card type	Low-cardinality flags collapsed into one key
+Degenerate dimensions	Fact_Transactions.transaction_id, card_token (tokenized)	Drill-to-detail without a bloated dimension
+Snapshot facts	Fact_Merchant_Digital_Snapshot.snapshot_date_key = YYYYMMDD(as_of_date)	Point-in-time comparability where L0 carries no date
+Safe lookups	COALESCE(lookup key, -1) on all FK resolutions	Referential integrity guaranteed
+Why SCD2 matters to the business: when a merchant moves from Silver to Gold, or changes RM, the history survives. Without it, segment migration analysis (Dashboard 5) is impossible.
+
+Slide 12 — Dashboard Portfolio: Business Purpose
+#	Dashboard	Subtitle	FRs	Primary business question answered
+1	Merchant Portfolio Report	Overview of Merchant Portfolio and Key Segments	FR-01, FR-02, FR-03	Who is in my portfolio and how is it composed?
+2	Merchant Revenue Report	Revenue Performance Across Merchant Segments	FR-03 (+FR-02)	Where is acquiring revenue coming from and where is it growing?
+3	Merchant Attrition Report	Merchant Attrition Trends and Risk Insights	FR-05 (uses FR-01, FR-03)	Who are we losing, and who is about to leave?
+4	Wallet Share Report	Share of Bank Wallet in Merchant Transactions	FR-04 (uses FR-02, FR-03)	How much of the merchant's business do we actually hold?
+5	Segmentation Migration Report	Movement of Merchants Across Segments	FR-10 (uses FR-01, FR-03)	Is the portfolio upgrading or decaying over time?
+6	Cross-Sell Opportunity Report	Identify Cross-Sell Opportunities for Card Products	FR-08 (uses FR-02, FR-03)	What should the RM sell next, and what is it worth?
+Cross-dashboard design: every dashboard drills through to the Merchant 360 profile (FR-02). Dashboards diagnose; the profile explains.
+
+Slide 13 — Dashboards: KPIs and Analysis Enabled
+D1 — Merchant Portfolio
+
+KPIs: Total Merchants, Active Merchants, Revenue Growth %, Attrition Rate, Acquiring Revenue
+Analysis: portfolio composition by category, region and segment; active vs non-acquired vs prospect split; top and bottom performers (default Top 5 / Bottom 5, selector for 10)
+Business use: the executive starting point and the RM's daily worklist
+D2 — Merchant Revenue
+
+KPIs: Net Sales, Total Transaction Value, Transaction Volume, Average Ticket, Revenue Growth %, Acquiring Revenue, MDR Yield
+Analysis: revenue concentration, growth decomposition (ticket size vs volume), category and segment contribution, target attainment
+Business use: monthly revenue review; pricing and MDR conversations. Note: "Profitability" is represented by Acquiring Revenue and MDR Yield, as no cost data exists
+D3 — Merchant Attrition
+
+KPIs: Attrition Rate, Lost Merchants, At-Risk Count, Churn Risk Score (0–100), Risk Category
+Analysis: churn risk heatmap and top contributing drivers; alert triggers — Net Sales down >20% MoM, approved transactions down >15% MoM, wallet share relative decline >10%
+Business use: weekly retention calling list with a stated reason per merchant
+D4 — Wallet Share
+
+KPI: Wallet Share = Bank Settlement Volume ÷ Merchant Net Sales; Wallet Headroom = 100% − share (in ₹); Category Market Share
+Analysis: headroom ranking, competitor-acquired merchants shown at 0% share with 100% headroom and a "Competitor-acquired" tag
+Business use: sizing the acquisition and share-of-wallet prize. Data note: synthetic acquired merchants currently show 78–95%; scale to be confirmed with the data owner
+D5 — Segmentation Migration
+
+KPIs: segment distribution, migration matrix, segment trend lines
+Thresholds: Revenue segment on T12M acquiring revenue (Platinum ≥ ₹5M, Gold ₹2M–5M, Silver ₹0.5M–2M, Bronze < ₹0.5M); Growth Stage on 3-month transaction growth (Emerging, Growth, Mature, Declining)
+Analysis: upgrade vs downgrade flows (Bronze→Silver, Mature→Declining); matrix rows reconcile to opening counts; new merchants flagged "New"
+Business use: early warning on portfolio quality; validates whether relationship strategy is working
+D6 — Cross-Sell Opportunity
+
+KPIs: Opportunity Score (0–100), Priority (High ≥65, Medium 40–64, Low <40), Revenue Potential (₹), Next Best Action
+Score composition: growth momentum 30, wallet headroom 25, scale 20, product white space 15, category growth 10
+Analysis: ranked pipeline with every score component visible; products already Active are never recommended
+Business use: RM action list with an expected value attached to each recommendation
+Slide 14 — Why This Solution Is Trustworthy
+Design decision	Authenticity benefit
+Recompute FR-03 from net sales; use supplied growth columns only as a check (<0.1 pp)	KPI is reproducible, not inherited
+DQ exception log with Warning / Rejected severity at L1	Nothing fails silently; data quality is measurable
+Unknown member (-1) and COALESCE on all FK lookups	No fact row lost; totals always reconcile
+SCD Type 2 on Dim_Merchant via hash_diff	History is defensible for migration analysis
+Retired free-text size labels; size always derived	One definition of "Large" across the bank
+Thresholds held in a configuration table	Business can change a rule without a code change
+Scores are transparent and weighted, not black-box ML	Every number can be explained to the merchant
+Tokenization, masking, role-based access, audit logging	Compliant by design
+Target outcomes: acquisition efficiency +25–35%, retention +15–25%, cross-sell +20–30%, campaign ROI +15–20%, market share +5–10%.
