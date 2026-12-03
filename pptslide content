@@ -225,3 +225,109 @@ Result
 A unified Merchant Intelligence Platform that converts raw transaction data into actionable business intelligence, improving merchant management, growth identification, and revenue generation for the bank.
 
 This content will sound much more like a banking business transformation project presentation rather than a requirements document.
+
+For PPT, don't present this as a technical table. Present it as a Data Foundation Architecture that explains how data flows from source systems to business insights.
+
+Slide: Input Datasets (L0) - Source Data Layer
+Data Sources Powering the Merchant Intelligence Platform
+
+The Merchant Intelligence Platform integrates data from multiple banking and merchant ecosystems to create a unified merchant intelligence view.
+
+Source Dataset	Business PurposeCard Transaction Data	Captures merchant-level payment transactions used for revenue analysis and transaction drill-downs
+Merchant Master Data	Provides merchant identity, business profile, onboarding, and ownership information
+Merchant Location Data	Supplies geographic attributes such as city, state, region, PIN code, and coordinates
+MCC Reference Data	Standardizes merchant categories and industry classifications
+Acquiring Revenue Data	Contains POS, MDR revenue, settlement, and chargeback metrics
+Monthly Merchant Revenue	Provides sales, refund, and net revenue performance indicators
+Merchant Credit & Lending Data	Contains credit scores, lending eligibility, loan exposure, and financial health indicators
+Digital Engagement Data	Captures website presence, social engagement, ratings, and digital maturity indicators
+Value Delivered
+
+✅ Creates a single consolidated merchant data ecosystem
+
+✅ Enables Merchant 360 visibility across revenue, credit, digital and acquiring domains
+
+✅ Eliminates fragmented merchant information across source systems
+
+Slide: Curated Datasets (L1) - Business Ready Layer
+Curated Data Assets for Analytics and Reporting
+
+The L1 layer transforms raw source data into validated, cleansed, and business-ready datasets that support merchant analytics.
+
+Merchant Foundation
+L1_Merchant_Master
+L1_Merchant_Location
+L1_MCC_Reference
+L1_Relationship_Manager
+L1_Acquirer
+
+Provides standardized merchant, location, category, ownership and acquiring information.
+
+Merchant Performance & Financial Data
+L1_Acquiring_Monthly
+L1_Merchant_Revenue_Monthly
+L1_Merchant_Growth_Monthly
+
+Provides month-level acquiring revenue, merchant sales performance, and growth calculations.
+
+Merchant Intelligence Data
+L1_Merchant_Credit
+L1_Merchant_Digital
+
+Provides merchant credit health, lending potential, and digital maturity indicators.
+
+Transaction Analytics
+L1_Card_Transaction
+
+Enables transaction-level analysis and drill-through capabilities.
+
+Value Delivered
+
+✅ Business-ready curated datasets
+
+✅ Data quality validation and standardization
+
+✅ Common business definitions across all reports
+
+✅ Reusable datasets for future merchant analytics use cases
+
+Slide: Datamarts (L2) - Analytics & Reporting Layer
+Enterprise Data Model Supporting Merchant Intelligence
+
+The L2 Gold Layer delivers optimized dimensional models and fact tables for reporting, KPI calculations, and dashboard consumption.
+
+Dimension Models
+Dimension	PurposeDim_Merchant	Merchant master and profile attributes
+Dim_Location	Geographic hierarchy and location intelligence
+Dim_Merchant_Category	Merchant category and industry classification
+Dim_Relationship_Manager	Merchant ownership hierarchy
+Dim_Acquirer	Acquiring bank information
+Dim_Time	Calendar hierarchy for trend analysis
+Dim_Channel	Payment channel classification
+Dim_Transaction_Profile	Transaction characteristics and payment behavior
+Fact Models
+Fact Table	Business PurposeFact_Acquiring_Revenue	Acquiring performance and revenue analysis
+Fact_Merchant_Credit_Snapshot	Credit health and lending insights
+Fact_Merchant_Digital_Snapshot	Digital maturity and engagement analytics
+Fact_Merchant_Revenue	Merchant revenue trend analysis
+Fact_Merchant_Growth	Growth KPI calculations (MoM, YoY, QoQ)
+Fact_Transactions	Transaction-level drill-down analysis
+Value Delivered
+
+✅ Optimized Star Schema for Power BI reporting
+
+✅ Supports Merchant Search, Merchant 360 Dashboard and Revenue Growth Analytics
+
+✅ Enables scalable KPI calculations and business intelligence reporting
+
+✅ Provides a single version of truth for merchant performance monitoring
+
+Slide: FR-wise Data Mapping
+Functional Requirement	L0 Sources	L1 Curated Datasets	L2 DatamartsFR-01 Merchant Search	Merchant Master, Location, MCC Reference	Merchant Master, Location, MCC Reference, RM, Acquirer	Dim_Merchant, Dim_Location, Dim_Merchant_Category, Dim_Relationship_Manager, Dim_Acquirer
+FR-02 Merchant Profile Dashboard	Acquiring, Credit, Digital, Merchant Master, Location	Acquiring Monthly, Merchant Credit, Merchant Digital	Fact_Acquiring_Revenue, Fact_Merchant_Credit_Snapshot, Fact_Merchant_Digital_Snapshot, Dim_Merchant, Dim_Location
+FR-03 Revenue Growth KPI	Monthly Merchant Revenue, Card Transaction Data	Revenue Monthly, Growth Monthly, Card Transaction	Fact_Merchant_Revenue, Fact_Merchant_Growth, Fact_Transactions, Dim_Time
+End-to-End Flow
+
+L0 Source Systems → L1 Curated Business Layer → L2 Analytics Datamarts → Power BI Merchant Intelligence Dashboard
+
+This presentation format looks much more professional in project reviews because it highlights the business purpose of each layer, not just the table names.
